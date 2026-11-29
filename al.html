@@ -167,7 +167,7 @@ nav a.on { color: var(--teal); border-bottom-color: var(--teal); }
 #estimate-panel td:nth-child(2), #estimate-panel td:nth-child(3), #estimate-panel td:nth-child(4) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>
 
-<style>footer a{color:color-mix(in srgb,var(--teal) 75%,var(--ink))}</style></head><body><div class="wrap"><nav aria-label="Survey pages"><a href="index.html">NDWS overview</a> · <a href="al.html">Assisted Living</a> · <a href="hc.html">Home Care status</a> · <a href="nh.html">Nursing Homes</a> · <a href="cc.html">Community Clinicians</a> · <a href="sources.html">Sources and methods</a></nav>
+<style>footer a{color:color-mix(in srgb,var(--teal) 75%,var(--ink))}</style></head><body><div class="wrap"><nav aria-label="Main navigation"><a href="index.html">Dashboard</a> · <a href="sources.html">Sources</a></nav>
   <header>
     <div>
       <h1>National Dementia Workforce Study</h1>
@@ -511,21 +511,11 @@ const questionnaire=document.createElement('section');questionnaire.className='p
 function drawQuestionnaire(){const d=payload().al_details;questionnaire.innerHTML='<h2>Whole-wave questionnaire detail</h2><p>These additional charts describe all staff in the selected AL wave. Sampling-area and role filters above do not apply to this section. Each item uses its own valid-response denominator and original response labels. Supervisor feedback middle labels differ by wave: W1 Disagree and Agree, W2 Somewhat disagree and Somewhat agree. Missing and skipped responses are excluded, never counted as No. Eligibility requires AL0 StillWork = Yes; '+d.eligibility_excluded_n+' record(s) with unknown or ineligible employment gate are excluded. Questionnaire display/skip rules and codebooks have been checked for each item.</p><label>Questionnaire topic <select id="al-detail-topic" class="ci-topic">'+Object.keys(d.topics).map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('')+'</select></label><div id="al-detail-charts"></div><p>Approximate facility-clustered 95% intervals omit strata and FPC. Separate samples do not measure within-person change. No additional regression is fitted.</p>';const draw=()=>{const items=d.topics[Object.keys(d.topics)[Number($('al-detail-topic').value)]];if(!items){$('al-detail-charts').textContent='Choose an available questionnaire topic for this AL wave.';return;}$('al-detail-charts').innerHTML=items.map(item=>'<h3>'+esc(item.label)+'</h3><p>'+esc(item.variable)+': '+esc(item.wording)+'</p><p class="foot">Question '+esc(item.eligibility.question)+'; survey PDF page(s) '+esc(item.eligibility.survey_pdf_pages.join(', '))+'; codebook PDF page(s) '+esc(item.eligibility.codebook_pdf_pages.join(', '))+'. '+esc(item.eligibility.skip_rule)+'</p>'+ciRows(item.rows.map(r=>[r.label,r]))+detailTable(item.rows.map(r=>[r.label,r]))).join('');};$('al-detail-topic').addEventListener('change',draw);draw();}
 const compensation=document.createElement('section');compensation.className='panel';
 function drawCompensation(){const p=payload(),c=p.compensation;questionnaire.after(compensation);compensation.hidden=false;compensation.innerHTML='<h2>Compensation</h2><p>Whole-wave pay information; area/role filters do not apply here. '+esc(c.eligibility)+'</p><div class="grid2"><div><h3>How staff are paid</h3>'+ciRows(c.pay_type.map(r=>[r.label,r]))+detailTable(c.pay_type.map(r=>[r.label,r]))+'</div><div><h3>Hourly wage bands</h3><p>'+esc(c.unit)+'. Masked values are excluded, not converted into wage estimates.</p>'+ciRows(c.hourly_bands.map(r=>[r.label,r]))+detailTable(c.hourly_bands.map(r=>[r.label,r]))+'</div></div><h3>Total yearly earnings</h3>'+(c.annual_earnings_available?ciRows([['Median annual earnings, all jobs',p.cells['All|All'].estimates['KPI: earn']]],'dollars'):'<p>Not released in '+esc(p.survey)+' W'+p.wave+'. Hourly wage bands are available above, but cannot be converted to an annual total.</p>')+'<p class="foot">Questionnaire '+esc(c.source.survey)+'23/'+esc(c.source.survey)+'24a; codebook PDF page '+c.source.codebook_band_pdf_page+'. FinalWeight; approximate facility-cluster intervals omit strata/FPC.</p>';}
-// AL is drawn here; the Survey menu opens the HC, NH and CC pages.
+// Switch surveys on Dashboard; this page shows Assisted Living details.
 const legacy = [...document.querySelectorAll('.kpis,.grid2,#estimate-panel,#methods')];
-const survey = $('f-survey'), wave = $('f-wave');
+const wave = $('f-wave');
 let loc = $('f-loc'), role = $('f-role');
-survey.innerHTML = '<option value="AL" selected>Assisted Living</option><option value="hc.html">Home Care</option><option value="nh.html">Nursing Homes</option><option value="cc.html">Community Clinicians</option>';
-survey.disabled = false;
-// Change page on a pointer choice or Enter, never on arrow keys alone (WCAG "On Input").
-let surveyPointer = false;
-survey.addEventListener('pointerdown', () => { surveyPointer = true; });
-survey.addEventListener('keydown', e => { surveyPointer = false; if (e.key === 'Enter' && survey.value !== 'AL') location.href = survey.value; });
-survey.addEventListener('change', () => { if (surveyPointer && survey.value !== 'AL') location.href = survey.value; });
-// A page restored by the Back button keeps the last menu choice; reset it to this page.
-window.addEventListener('pageshow', () => { survey.value = 'AL'; });
-// Leaving the menu without choosing (Tab, Escape) puts it back on this page.
-survey.addEventListener('blur', () => { survey.value = 'AL'; });
+$('f-survey').closest('.sel').remove();
 wave.disabled = false;
 wave.innerHTML = '<option value="1">Wave 1</option><option value="2" selected>Wave 2</option>';
 function payload() { return RELEASE_VIEWS['al_w' + wave.value]; }
